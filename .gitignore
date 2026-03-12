@@ -1,0 +1,73 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Built packages
+*.tgz
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+
+# VS Code
+.vscode/
+
+
+### SYSTEM FILES ###
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+.VolumeIcon.icns
+.apdisk
+__MACOSX/
+*.icloud
+
+# Windows
+[Dd]esktop.ini
+Thumbs.db
+ehthumbs*.db
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+.directory
+.Trash-*
+.nfs*
+lost+found/
+
+### GENERAL TEMPORARY FILES ###
+*~
+~$*
+*.tmp
+*.bak
+*.swp
+*.swo
+*.log
+*.pid
+*.pid.lock
+*.lock
+core
+core.*
+*.core
+*.core.*

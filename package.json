@@ -1,0 +1,45 @@
+{
+  "name": "arabic-datetime",
+  "version": "1.0.0",
+  "description": "Arabic datetime formatter",
+  "type": "module",
+  "main": "./dist/arabic-datetime.cjs",
+  "module": "./dist/arabic-datetime.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/arabic-datetime.js",
+      "require": "./dist/arabic-datetime.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE.txt"
+  ],
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && npm run build:types",
+    "build:types": "tsc --emitDeclarationOnly --outDir dist/types && node scripts/prune-types.mjs",
+    "preview": "vite preview",
+    "lint": "eslint . --ext .ts",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "arabic",
+    "datetime",
+    "formatting"
+  ],
+  "author": "Khaldevmedia",
+  "license": "GPL",
+  "devDependencies": {
+    "@types/node": "^25.4.0",
+    "@typescript-eslint/eslint-plugin": "^8.57.0",
+    "@typescript-eslint/parser": "^8.57.0",
+    "eslint": "^10.0.3",
+    "typescript": "^5.9.3",
+    "vite": "^6.0.5",
+    "vitest": "^4.0.18"
+  }
+}

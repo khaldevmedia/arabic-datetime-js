@@ -1,0 +1,132 @@
+name: Node.js Release Pipeline
+
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  # 1. BUILD JOB
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      hash: ${{ steps.hash.outputs.digest }}
+      tag_no_v: ${{ steps.version.outputs.tag_no_v }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Validate Version Match
+        run: |
+          # Extract version from package.json using node
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          TAG_VERSION=${{ github.ref_name }}
+          TAG_VERSION=${TAG_VERSION#v}
+          
+          echo "Package version: $PACKAGE_VERSION"
+          echo "Tag version: $TAG_VERSION"
+          
+          if [ "$PACKAGE_VERSION" != "$TAG_VERSION" ]; then
+            echo "❌ Version mismatch! package.json ($PACKAGE_VERSION) != tag ($TAG_VERSION)"
+            exit 1
+          fi
+
+      - name: Extract Tag Version
+        id: version
+        run: |
+          RAW_TAG="${{ github.ref_name }}"
+          echo "tag_no_v=${RAW_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install & Test
+        run: |
+          npm ci
+          npm run test --if-present
+
+      - name: Build & Pack
+        run: |
+          npm run build --if-present
+          # npm pack creates the .tgz file that people actually install
+          npm pack
+
+      - name: Generate hash
+        id: hash
+        run: |
+          echo "digest<<EOF" >> "$GITHUB_OUTPUT"
+          sha256sum *.tgz >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Create Draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: "*.tgz"
+          draft: true
+          body: |
+            # Release ${{ github.ref_name }}
+
+            ## SHA256 Checksums
+            ```
+            ${{ steps.hash.outputs.digest }}
+            ```
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: "*.tgz"
+          retention-days: 1
+
+  # 2. NPM PUBLISH JOB (The "Production" Gate)
+  publish-to-npm:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: 'npm' # Create this environment in GitHub for manual approval
+    permissions:
+      id-token: write # Required for Provenance/OIDC
+    steps:
+      - name: Download Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-files
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Publish to npm
+        # --provenance creates a verifiable link between the package and this GitHub Action
+        run: npm publish $(ls *.tgz) --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # 3. FINALIZE GITHUB RELEASE
+  finalize-release:
+    needs: [build, publish-to-npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          body: |
+            # Release ${{ github.ref_name }}
+            
+            Published to npm successfully.
+            
+            ## SHA256 Checksums
+            ```
+            ${{ needs.build.outputs.hash }}
+            ```
